@@ -1,0 +1,6 @@
+pyproject.toml
+seisrock/__init__.py
+seisrock.egg-info/PKG-INFO
+seisrock.egg-info/SOURCES.txt
+seisrock.egg-info/dependency_links.txt
+seisrock.egg-info/top_level.txt
