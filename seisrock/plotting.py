@@ -27,7 +27,7 @@ def display_header(stream):
 
     n_traces = len(stream)
 
-    # ── All SU header fields ───────────────────────────────────────────────────
+    # ── All SEGY header fields ───────────────────────────────────────────────────
     header_fields = [
         'trace_sequence_number_within_line',
         'trace_sequence_number_within_segy_file',
@@ -117,7 +117,7 @@ def display_header(stream):
         'source_measurement_unit',
     ]
 
-    # Short aliases matching SU convention
+    # Short aliases matching SEGY convention
     short_names = {
         'trace_sequence_number_within_line'                                          : 'tracl',
         'trace_sequence_number_within_segy_file'                                     : 'tracr',
@@ -155,30 +155,36 @@ def display_header(stream):
     }
 
     # ── Collect values and print ───────────────────────────────────────────────
-    print(f"{'Header':<16} {'SU key':<10} {'Min':>14} {'Max':>14}")
-    print("-" * 56)
+    print(f"{'Header':<16} {'Min':>14} {'Max':>14}")
+    print("-" * 50)
 
     for field in header_fields:
         try:
-            values = np.array([
-                getattr(tr.stats.su.trace_header, field)
-                for tr in stream
-            ])
+            if 'segy' in stream[0].stats:
+                values = np.array([
+                    getattr(tr.stats.segy.trace_header, field)
+                    for tr in stream])
+            elif 'su' in stream[0].stats:
+                values = np.array([
+                    getattr(tr.stats.su.trace_header, field)
+                    for tr in stream])
+            else:
+                raise KeyError("Stream format not recognized as SEGY or SU.")
 
             # Skip if all zeros (same as surange behaviour)
             if np.all(values == 0):
                 continue
 
-            su_key = short_names.get(field, '')
+            data_key = short_names.get(field, '')
             vmin   = values.min()
             vmax   = values.max()
 
-            print(f"{su_key:<16} {'':<10} {vmin:>14} {vmax:>14}")
+            print(f"{data_key:<16} {vmin:>14} {vmax:>14}")
 
         except AttributeError:
             continue
 
-    print("-" * 56)
+    print("-" * 50)
     print(f"Number of traces : {n_traces}")
     print(f"Number of samples: {len(stream[0].data)}")
     print(f"Sample interval  : {stream[0].stats.delta * 1000:.4f} ms")
@@ -204,8 +210,8 @@ def get_header(stream, *keys):
     """
     import numpy as np
 
-    # ── SU key to obspy header field mapping ──────────────────────────────────
-    su_to_obspy = {
+    # ── data key to obspy header field mapping ──────────────────────────────────
+    data_to_obspy = {
         'tracl'  : 'trace_sequence_number_within_line',
         'tracr'  : 'trace_sequence_number_within_segy_file',
         'fldr'   : 'original_field_record_number',
@@ -243,23 +249,30 @@ def get_header(stream, *keys):
 
     n_traces = len(stream)
 
-    print(f"{'SU key':<12} {'Min':>14} {'Max':>14}")
+    print(f"{'Header':<12} {'Min':>14} {'Max':>14}")
     print("-" * 42)
 
     for key in keys:
         key = key.strip()
 
-        if key not in su_to_obspy:
+        if key not in data_to_obspy:
             print(f"{key:<12} {'[unknown key]':>30}")
             continue
 
-        field = su_to_obspy[key]
+        field = data_to_obspy[key]
 
         try:
-            values = np.array([
-                getattr(tr.stats.su.trace_header, field)
-                for tr in stream
-            ])
+            if 'segy' in stream[0].stats:
+                values = np.array([
+                    getattr(tr.stats.segy.trace_header, field)
+                    for tr in stream])
+            elif 'su' in stream[0].stats:
+                values = np.array([
+                    getattr(tr.stats.su.trace_header, field)
+                    for tr in stream])
+            else:
+                raise KeyError("Stream format not recognized as SEGY or SU.")
+                
             print(f"{key:<12} {values.min():>14} {values.max():>14}")
 
         except AttributeError:
