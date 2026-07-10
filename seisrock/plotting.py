@@ -27,7 +27,7 @@ def display_header(stream):
 
     n_traces = len(stream)
 
-    # ── All SEGY header fields ───────────────────────────────────────────────────
+    # ── All SEGY/SU header fields ───────────────────────────────────────────────────
     header_fields = [
         'trace_sequence_number_within_line',
         'trace_sequence_number_within_segy_file',
@@ -117,7 +117,7 @@ def display_header(stream):
         'source_measurement_unit',
     ]
 
-    # Short aliases matching SEGY convention
+    # Short aliases matching SEGY/SU convention
     short_names = {
         'trace_sequence_number_within_line'                                          : 'tracl',
         'trace_sequence_number_within_segy_file'                                     : 'tracr',
@@ -280,6 +280,99 @@ def get_header(stream, *keys):
 
     print("-" * 42)
     print(f"Number of traces: {n_traces}")
+
+def extract_header(stream, key):
+    """
+    Extract selected trace headers.
+
+    Parameters
+    ----------
+    stream  : obspy Stream object
+    key     : header key names using SU convention (e.g. 'fldr', 'sx', 'cdp')
+
+    Return
+    ------
+    Selected header
+
+    Examples
+    --------
+    stream = read('data.su')
+    fldr = extract_header(stream, 'fldr')
+    """
+    import numpy as np
+
+    # ── Data key to obspy header field mapping ──────────────────────────────────
+    data_to_obspy = {
+        'tracl'  : 'trace_sequence_number_within_line',
+        'tracr'  : 'trace_sequence_number_within_segy_file',
+        'fldr'   : 'original_field_record_number',
+        'tracf'  : 'trace_number_within_the_original_field_record',
+        'ep'     : 'energy_source_point_number',
+        'cdp'    : 'ensemble_number',
+        'cdpt'   : 'trace_number_within_the_ensemble',
+        'trid'   : 'trace_identification_code',
+        'nvs'    : 'number_of_vertically_summed_traces_yielding_this_trace',
+        'nhs'    : 'number_of_horizontally_stacked_traces_yielding_this_trace',
+        'duse'   : 'data_use',
+        'offset' : 'distance_from_center_of_the_source_point_to_the_center_of_the_receiver_group',
+        'gelev'  : 'receiver_group_elevation',
+        'selev'  : 'surface_elevation_at_source',
+        'sdepth' : 'source_depth_below_surface',
+        'gdel'   : 'datum_elevation_at_receiver_group',
+        'sdel'   : 'datum_elevation_at_source',
+        'swdep'  : 'water_depth_at_source',
+        'gwdep'  : 'water_depth_at_group',
+        'scalel' : 'scalar_to_be_applied_to_all_elevations_and_depths',
+        'scalco' : 'scalar_to_be_applied_to_all_coordinates',
+        'sx'     : 'source_coordinate_x',
+        'sy'     : 'source_coordinate_y',
+        'gx'     : 'group_coordinate_x',
+        'gy'     : 'group_coordinate_y',
+        'counit' : 'coordinate_units',
+        'ns'     : 'number_of_samples_in_this_trace',
+        'dt'     : 'sample_interval_in_ms_for_this_trace',
+        'cdpx'   : 'x_coordinate_of_ensemble_position_of_this_trace',
+        'cdpy'   : 'y_coordinate_of_ensemble_position_of_this_trace',
+        'iline'  : 'for_3d_poststack_data_this_field_is_for_in_line_number',
+        'xline'  : 'for_3d_poststack_data_this_field_is_for_cross_line_number',
+        'sp'     : 'shotpoint_number',
+    }
+
+    key = key.strip()
+    field = data_to_obspy[key]
+
+    if 'segy' in stream[0].stats:
+        values = np.array([
+            getattr(tr.stats.segy.trace_header, field)
+            for tr in stream])
+    elif 'su' in stream[0].stats:
+        values = np.array([
+            getattr(tr.stats.su.trace_header, field)
+            for tr in stream])
+    else:
+        raise KeyError("Stream format not recognized as SEGY or SU.")
+
+    return values
+
+def extract_multiple_header(stream,*args):
+    """
+    Extract multiple trace headers.
+
+    Parameters
+    ----------
+    stream : obspy Stream object
+    *keys  : header key names using SU convention (e.g. 'fldr', 'sx', 'cdp')
+
+    Return
+    ------
+    Selected headers
+
+    Examples
+    --------
+    stream = read('data.su')
+    fldr,tracf = extract_header(stream, 'fldr','tracf')    
+    """
+    return [extract_header(stream, x) for x in args]
 
 ####################################################################################
 

@@ -25,8 +25,12 @@ def stream2shot(stream):
 
     """
     data_2d = np.array([tr.data for tr in stream])
-    fldr    = np.array([tr.stats.su.trace_header.original_field_record_number for tr in stream])
-    tracl   = np.array([tr.stats.su.trace_header.trace_sequence_number_within_line for tr in stream])
+    if 'segy' in stream[0].stats:
+        fldr    = np.array([tr.stats.segy.trace_header.original_field_record_number for tr in stream])
+        tracl   = np.array([tr.stats.segy.trace_header.trace_sequence_number_within_line for tr in stream])
+    elif 'su' in stream[0].stats:
+        fldr    = np.array([tr.stats.su.trace_header.original_field_record_number for tr in stream])
+        tracl   = np.array([tr.stats.su.trace_header.trace_sequence_number_within_line for tr in stream])
     n_samples = len(stream[0].data)
 
     sort_order        = np.lexsort((tracl, fldr))
